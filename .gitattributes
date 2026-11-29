@@ -1,0 +1,5 @@
+# 컨테이너(리눅스) 안에서 실행하는 파일은 윈도우에서 받아도 LF 줄바꿈으로 둔다
+*.sh               text eol=lf
+*.sql              text eol=lf
+Dockerfile         text eol=lf
+docker-compose.yml text eol=lf
