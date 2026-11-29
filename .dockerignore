@@ -1,0 +1,9 @@
+.git
+target
+*.war
+.env
+.idea
+.vscode
+*.iml
+.metadata
+.settings

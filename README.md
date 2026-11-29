@@ -14,6 +14,37 @@
 | 관리자 (재무팀) | `choiyr` / `user1234` | 두 번째 관리자. 관리자 본인의 신청은 다른 관리자가 결재 |
 | 그 밖의 직원 | `parkjh`, `hanjw`, `jungms` / `user1234` | |
 
+## Docker로 실행하기
+
+PC나 서버에 Docker만 있으면 Oracle XE 21c와 Tomcat 10.1(JDK 21)을 한 번에 띄웁니다. JDK·Maven·Oracle을 따로 설치하지 않아도 됩니다.
+
+1. Docker를 설치합니다. 윈도우는 Docker Desktop(WSL 2 사용)을 설치하고 한 번 실행해 둡니다.
+2. 저장소를 받고 설정 파일을 만듭니다. `.env`의 비밀번호를 영문으로 시작하는 영문·숫자로 바꿉니다.
+   ```
+   git clone https://github.com/java-suhang/hr-service.git
+   cd hr-service
+   copy .env.example .env        (macOS·리눅스: cp .env.example .env)
+   ```
+3. 띄웁니다. 처음에는 이미지를 받고 DB를 만드느라 몇 분 걸립니다.
+   ```
+   docker compose up -d --build
+   docker compose logs -f db     (DATABASE IS READY TO USE! 가 보이면 Ctrl+C)
+   ```
+4. `http://localhost:8080`으로 접속해 위 시드 계정으로 로그인하고, **비밀번호부터 바꿉니다**.
+
+| 할 일 | 명령 |
+| --- | --- |
+| 멈추기 / 다시 켜기 | `docker compose stop` / `docker compose start` |
+| 코드 바꾼 뒤 다시 올리기 | `git pull` 후 `docker compose up -d --build` |
+| 로그 보기 | `docker compose logs -f app` |
+| DB·업로드 파일까지 모두 지우고 처음부터 | `docker compose down -v` (**데이터가 모두 지워집니다**) |
+
+- DB는 처음 만들 때 한 번만 `docker/oracle-init`이 `db/schema.sql`·`db/seed.sql`을 HR 계정에 넣습니다. 그 뒤에 스키마를 바꾸면 직접 `ALTER` 하거나 `down -v`로 다시 만들어야 합니다.
+- 데이터는 Docker 볼륨 `oracle-data`(DB)와 `uploads`(영수증·이력서)에 남습니다. 서버에 올렸다면 이 두 볼륨을 백업합니다.
+- 1521 포트는 기본으로 열지 않습니다. SQL Developer로 붙으려면 `docker-compose.yml`의 `ports` 주석을 풉니다.
+- 외부에 공개하는 서버라면 앞에 Nginx 등으로 HTTPS를 붙이고, `web.xml`의 세션 쿠키 설정에 `<secure>true</secure>`를 더합니다.
+- 테스트도 컨테이너에서 돌릴 수 있습니다: `docker run --rm -v "%cd%":/src -w /src maven:3.9-eclipse-temurin-21 mvn -B verify` (PowerShell은 `"${PWD}:/src"`, macOS·리눅스는 `"$PWD":/src`).
+
 ## A · 공통 · 인사
 
 | 요구사항 | 화면 · API |

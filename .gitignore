@@ -27,3 +27,6 @@ src/main/java/db.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# Docker 비밀번호 (.env.example을 복사해서 쓴다)
+.env

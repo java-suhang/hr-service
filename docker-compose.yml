@@ -1,0 +1,47 @@
+# HR 서비스: Oracle XE 21c + Tomcat 10.1(JDK 21)
+# 처음 한 번: .env.example을 .env로 복사해 비밀번호를 바꾼 뒤 `docker compose up -d --build`
+# 접속: http://localhost:8080 (포트는 .env의 HR_PORT)
+services:
+  db:
+    image: gvenzl/oracle-xe:21-slim
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:?.env 파일에 ORACLE_PASSWORD를 넣으세요}
+      APP_USER: hr
+      APP_USER_PASSWORD: ${HR_DB_PASSWORD:?.env 파일에 HR_DB_PASSWORD를 넣으세요}
+      # SYSDATE(기록 시각)를 한국 시간으로. 시간대 파일이 없어도 되는 POSIX 형식이다
+      TZ: KST-9
+      # 초기화 스크립트의 한글을 UTF-8로 읽는다
+      NLS_LANG: AMERICAN_AMERICA.AL32UTF8
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ./docker/oracle-init:/container-entrypoint-initdb.d:ro
+      - ./db:/opt/hr-db:ro
+    # SQL Developer 등으로 붙으려면 주석을 푼다. PC에 설치된 Oracle이 1521을 쓰고 있으면 왼쪽을 1522 등으로 바꾼다
+    # ports:
+    #   - "127.0.0.1:1521:1521"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:oracle:thin:@//db:1521/XEPDB1
+      DB_USER: hr
+      DB_PASSWORD: ${HR_DB_PASSWORD:?.env 파일에 HR_DB_PASSWORD를 넣으세요}
+    ports:
+      - "${HR_PORT:-8080}:8080"
+    volumes:
+      - uploads:/var/hr-uploads
+    restart: unless-stopped
+
+volumes:
+  oracle-data:
+  uploads:
