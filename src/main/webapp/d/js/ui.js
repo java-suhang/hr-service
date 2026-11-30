@@ -48,26 +48,19 @@ export async function run(task) {
     try { await task(); } catch (err) { notify(err.message, true); }
 }
 
+/** data-view → 공통 메뉴(layout.js) 키 */
+const MENU_KEYS = {home: 'home', notices: 'notice', evaluation: 'evaluation', interviews: 'interviews',
+    dashboard: 'dashboard', evaluations: 'evaluations', recruit: 'recruit'};
+
 export async function init(render) {
     content.setAttribute('aria-busy', 'true');
+    const admin = location.pathname.split('/').at(-2) === 'admin';
+    const view = document.body.dataset.view;
+    const key = admin && view === 'notices' ? 'notices' : MENU_KEYS[view];
+    if (admin) window.Layout?.admin(key);
+    else window.Layout?.user(key);
     try {
         session = await api('dashboard/session');
-        const view = document.body.dataset.view;
-        const admin = location.pathname.split('/').at(-2) === 'admin';
-        const links = admin
-            ? [['dashboard', '대시보드'], ['employees', '직원 관리'], ['attendance', '근태 관리'],
-                ['approvals', '결재 관리'], ['expenses', '경비 지급'], ['notices', '공지 관리'],
-                ['evaluations', '성과 평가'], ['recruit', '채용 관리']]
-            : [['home', '홈'], ['attendance', '근태'], ['leave', '휴가'], ['approvals', '결재'], ['expenses', '경비'],
-                ['notices', '공지'], ['evaluation', '성과 평가'], ['interviews', '내 면접']];
-        const nav = document.querySelector('nav');
-        for (const [page, label] of links) {
-            const link = h('a', {href: `${page}.html`}, label);
-            if (view === page) link.setAttribute('aria-current', 'page');
-            nav.append(link);
-        }
-        if (session.admin) nav.append(h('a', {href: admin ? '../user/home.html' : '../admin/dashboard.html'},
-            admin ? '직원 화면' : '관리자 화면'));
         await render(admin);
     } catch (err) {
         notify(err.message, true);
@@ -76,44 +69,77 @@ export async function init(render) {
     }
 }
 
-export const button = (label, action, props = {}) =>
-    h('button', {type: 'button', onclick: event => run(() => action(event)), ...props}, label);
+const BUTTON_KINDS = {primary: 'btn btn-primary', danger: 'btn btn-danger', link: 'link-btn'};
 
-export const panel = (title, ...children) => h('section', {className: 'panel'}, h('h2', {}, title), ...children);
-export const metric = (title, value) => h('section', {className: 'metric'}, h('h2', {}, title), h('p', {}, value));
+/** 버튼. className에 primary·danger·link를 주면 공통 스타일로 바꾼다 */
+export const button = (label, action, props = {}) => {
+    const {className = '', ...rest} = props;
+    return h('button', {type: 'button', className: BUTTON_KINDS[className] ?? 'btn btn-sm',
+        onclick: event => run(() => action(event)), ...rest}, label);
+};
+/** 표 안의 제목처럼 글자로 보이는 버튼 */
+export const linkButton = (label, action) => button(label, action, {className: 'link'});
+
+/** 카드. headActions(...)로 만든 버튼은 제목 오른쪽에 둔다 */
+export function panel(title, ...children) {
+    const flat = children.flat();
+    const actions = flat.filter(child => child?.classList?.contains('head-actions'));
+    return h('section', {className: 'card d-panel'},
+        h('div', {className: 'card-head'}, h('h2', {}, title), ...actions),
+        flat.filter(child => !actions.includes(child)));
+}
+export const headActions = (...buttons) => h('div', {className: 'head-actions'}, ...buttons);
+export const metric = (title, value) => h('section', {className: 'card stat'},
+    h('div', {className: 'label'}, title), h('div', {className: 'value'}, value));
 export const bar = (...children) => h('div', {className: 'bar'}, ...children);
-export const field = (label, control) => h('label', {}, label, control);
-export const input = (name, type = 'text', props = {}) => h('input', {name, type, ...props});
-export const textarea = (name, props = {}) => h('textarea', {name, ...props});
+export const field = (label, control) => control?.type === 'checkbox'
+    ? h('label', {className: 'check'}, control, label)
+    : h('label', {className: 'field'}, h('span', {className: 'label-text'}, label), control);
+export const input = (name, type = 'text', props = {}) =>
+    h('input', {name, type, className: type === 'checkbox' ? '' : 'input', ...props});
+export const textarea = (name, props = {}) => h('textarea', {name, className: 'textarea', ...props});
 export const formValues = form => Object.fromEntries(new FormData(form));
 
 export function select(name, options, placeholder = '선택') {
-    return h('select', {name, required: true},
+    return h('select', {name, required: true, className: 'select'},
         h('option', {value: ''}, placeholder),
         options.map(([value, label]) => h('option', {value}, label)));
 }
 
+const TAG_COLORS = {
+    READY: 'gray', SELF: 'blue', MANAGER: 'purple', CLOSED: 'gray', SUBMITTED: 'green', DRAFT: 'gray',
+    OPEN: 'green', APPLIED: 'gray', INTERVIEW: 'blue', OFFER: 'purple', HIRED: 'green', REJECTED: 'red',
+    NORMAL: 'green', LATE: 'orange', EARLY_LEAVE: 'orange', ABSENT: 'red', LEAVE: 'blue',
+    IN_PROGRESS: 'yellow', APPROVED: 'green', CANCELED: 'gray'
+};
+/** 상태 배지 (공통 badge 색) */
+export const tag = (status, text = labels[status] ?? status) =>
+    h('span', {className: `badge badge-${TAG_COLORS[status] ?? 'gray'}`}, text);
+
 export function table(headers, rows, empty = '표시할 항목이 없습니다.') {
-    if (!rows.length) return h('p', {className: 'muted'}, empty);
-    return h('div', {className: 'table-box'}, h('table', {},
+    if (!rows.length) return h('div', {className: 'table-box'}, h('p', {className: 'empty'}, empty));
+    return h('div', {className: 'table-box'}, h('table', {className: 'table'},
         h('thead', {}, h('tr', {}, headers.map(name => h('th', {scope: 'col'}, name)))),
-        h('tbody', {}, rows.map(row => h('tr', {}, row.map(cell => h('td', {}, cell ?? '—')))))));
+        h('tbody', {}, rows.map(row => h('tr', {}, row.map(cell => h('td', {}, cell ?? h('span', {className: 'muted'}, '—'))))))));
 }
 
 export function pages(data, load) {
-    return bar(
-        button('이전', () => load(data.page - 1), {disabled: data.page <= 1}),
-        h('span', {}, `${data.page} / ${Math.max(1, Math.ceil(data.total / data.size))} 페이지 · ${data.total}건`),
-        button('다음', () => load(data.page + 1), {disabled: data.page * data.size >= data.total}));
+    const last = Math.max(1, Math.ceil(data.total / data.size));
+    if (last <= 1) return h('div', {className: 'pager-info muted'}, `총 ${data.total}건`);
+    return h('div', {className: 'pager'},
+        button('‹', () => load(data.page - 1), {disabled: data.page <= 1, 'aria-label': '이전 페이지'}),
+        h('span', {className: 'pager-info'}, `${data.page} / ${last} · ${data.total}건`),
+        button('›', () => load(data.page + 1), {disabled: data.page >= last, 'aria-label': '다음 페이지'}));
 }
 
 export function dialog(title, children, submit, action = '저장', afterSave) {
-    const box = h('dialog', {'aria-label': title});
-    const close = button('닫기', () => box.close());
-    const error = h('p', {className: 'status error', role: 'alert'});
-    box.append(h('h2', {}, title));
+    const box = h('dialog', {className: 'modal d-dialog', 'aria-label': title});
+    const close = h('button', {type: 'button', className: 'btn', onclick: () => box.close()}, submit ? '취소' : '닫기');
+    const error = h('p', {className: 'form-error', role: 'alert'});
+    box.append(h('div', {className: 'modal-head'}, title));
     if (submit) {
-        const save = h('button', {type: 'submit', className: 'primary'}, action);
+        const save = h('button', {type: 'submit', className: action === '삭제' || action === '마감'
+            ? 'btn btn-danger' : 'btn btn-primary'}, action);
         const form = h('form', {onsubmit: async event => {
             event.preventDefault();
             error.textContent = '';
@@ -127,10 +153,10 @@ export function dialog(title, children, submit, action = '저장', afterSave) {
             } finally {
                 save.disabled = false;
             }
-        }}, children, error, h('div', {className: 'actions'}, save, close));
+        }}, h('div', {className: 'modal-body'}, children, error), h('div', {className: 'modal-foot'}, close, save));
         box.append(form);
     } else {
-        box.append(...children, close);
+        box.append(h('div', {className: 'modal-body'}, ...children), h('div', {className: 'modal-foot'}, close));
     }
     document.body.append(box);
     box.addEventListener('close', () => box.remove(), {once: true});

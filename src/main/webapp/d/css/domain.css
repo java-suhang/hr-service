@@ -1,71 +1,63 @@
 @charset "UTF-8";
+/*
+ * D 화면(홈·공지·성과 평가·채용) 보조 스타일
+ * 색·간격·버튼·표·모달은 css/common.css를 그대로 쓰고, d/js/ui.js가 만드는 구조만 맞춘다.
+ */
 
-:root {
-    color-scheme: light;
-    font: 15px/1.55 Inter, "맑은 고딕", "Segoe UI", sans-serif;
-    color: #202d43;
-    background: #f3f6fb;
-    --accent: #265abe;
-    --border: #dce4ef;
-    --muted: #566782;
+/* ---------------------------------------------------------------- 상태 메시지 */
+.status {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--primary-weak);
+    color: var(--primary);
+    font-size: 13px;
 }
-
-* { box-sizing: border-box; }
-body { margin: 0; }
-a { color: var(--accent); }
-header { background: #132847; color: #fff; }
-header > div, main { width: min(1120px, calc(100% - 2.5rem)); margin: 0 auto; }
-header > div { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; min-height: 4rem; padding: .5rem 0; }
-header strong { font-size: 1.1rem; letter-spacing: .04em; margin-right: .5rem; }
-nav { display: flex; flex-wrap: wrap; gap: .35rem; }
-nav a { color: #dae5fa; text-decoration: none; padding: .35rem .65rem; border-radius: .35rem; }
-nav a:hover, nav [aria-current="page"] { color: #fff; background: #304b73; }
-main { padding-block: 2.25rem 4rem; }
-h1, h2, h3, p { margin-top: 0; }
-h1 { font-size: 2rem; letter-spacing: -.045em; margin-bottom: 1.4rem; }
-h2 { font-size: 1.2rem; margin-bottom: .75rem; }
-h3 { font-size: 1rem; margin-bottom: .5rem; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: .85rem; margin-bottom: 1rem; }
-.panel, .metric { background: #fff; border: 1px solid var(--border); border-radius: .65rem; padding: 1.15rem; }
-.panel { margin-block: 0 1rem; }
-.metric p { margin: .3rem 0 0; font-size: 1.5rem; font-weight: 700; }
-.muted, .metric h2 { color: var(--muted); }
-.metric h2 { font-size: .9rem; margin: 0; }
-.bar { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin-bottom: .8rem; }
-.bar > :last-child { margin-bottom: 0; }
-button, input, textarea, select { font: inherit; }
-input:not([type="checkbox"]), textarea, select {
-    width: 100%; min-width: 0; border: 1px solid #aebed3; padding: .46rem .55rem; border-radius: .35rem; color: inherit; background: #fff;
-}
-.bar label { width: min(100%, 18rem); }
-textarea { min-height: 7.5rem; resize: vertical; }
-button { border: 1px solid #b8c9df; border-radius: .35rem; color: #18355e; background: #fff; padding: .4rem .7rem; cursor: pointer; }
-button:hover:not(:disabled) { background: #edf3ff; }
-button:disabled { opacity: .55; cursor: default; }
-button.primary { color: #fff; border-color: var(--accent); background: var(--accent); }
-button.primary:hover:not(:disabled) { background: #164ba9; }
-button.danger { color: #932829; }
-:focus-visible { outline: 2px solid #326cd8; outline-offset: 3px; }
-.table-box { overflow-x: auto; margin-bottom: .75rem; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: .6rem .65rem; border-bottom: 1px solid var(--border); vertical-align: top; }
-thead { background: #eff4fd; color: #304765; }
-td button { white-space: nowrap; margin: 0 .25rem .25rem 0; }
-form label { display: block; font-weight: 600; margin-block: 0 .7rem; }
-form label > input, form label > textarea, form label > select { margin-top: .25rem; }
-.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); column-gap: .65rem; }
-dialog { width: min(42rem, calc(100% - 1.75rem)); max-height: 90dvh; color: inherit; border: 1px solid var(--border); border-radius: .7rem; padding: 1.3rem; }
-dialog::backdrop { background: #0a1c3f80; }
-dialog h2 { padding-right: .5rem; }
-.actions { display: flex; gap: .5rem; margin-top: .85rem; flex-wrap: wrap; }
-.body-text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.badge { background: #edf2ff; border-radius: .3rem; color: #1e4e9f; padding: .1rem .35rem; margin-right: .35rem; font-size: .85rem; }
-.error { color: #942926; }
 .status:empty { display: none; }
-#content[aria-busy="true"] { opacity: .65; }
+.status.error { background: var(--red-weak); color: var(--red); }
+#content[aria-busy="true"] { opacity: .6; }
 
-@media (max-width: 600px) {
-    header > div { gap: .45rem; }
-    main { padding-top: 1.3rem; }
-    th, td { padding: .45rem; }
-}
+/* ---------------------------------------------------------------- 카드 */
+.d-panel { margin-bottom: 16px; padding: 16px 20px 20px; }
+.d-panel > .card-head { padding: 0; min-height: 36px; margin-bottom: 12px; gap: 12px; }
+.d-panel > :last-child { margin-bottom: 0; }
+.d-panel h3 { font-size: 14px; margin: 24px 0 10px; }
+.d-panel > a { display: inline-block; margin-top: 12px; font-size: 13px; }
+.head-actions { display: flex; gap: 8px; }
+.d-panel > .muted .badge { margin-left: 2px; }
+.d-stats { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.d-panel .d-stats { margin: 0; }
+.d-panel .stat { background: #f9fafb; }
+.stat .value { font-size: 20px; }
+
+.muted { color: var(--muted); }
+.body-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+#content p { margin: 0 0 12px; }
+
+/* ---------------------------------------------------------------- 도구 줄 · 입력 */
+.bar { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.bar .field { margin: 0; min-width: 220px; }
+.bar form.bar { margin: 0; flex: 1; }
+.label-text { font-size: 12px; color: var(--muted); }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); column-gap: 12px; }
+.check { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; cursor: pointer; }
+.check input { width: 16px; height: 16px; accent-color: var(--primary); }
+
+/* ---------------------------------------------------------------- 표 */
+.table-box { border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; margin-bottom: 12px; }
+.table-box .empty { margin: 0; padding: 36px 12px; text-align: center; color: var(--muted); }
+.table-box .table td .btn + .btn { margin-left: 6px; }
+.title-cell { display: flex; align-items: center; gap: 8px; }
+.link-btn { font-weight: 600; text-align: left; }
+.link-btn:hover { text-decoration: underline; }
+
+/* ---------------------------------------------------------------- 페이지 이동 */
+.d-panel .pager { align-items: center; padding: 4px 0 0; }
+.pager-info { color: var(--muted); font-size: 13px; padding: 0 8px; }
+div.pager-info { padding: 0; text-align: right; }
+
+/* ---------------------------------------------------------------- 모달 */
+dialog.d-dialog { width: 520px; }
+dialog.d-dialog .modal-body { max-height: calc(90dvh - 140px); overflow-y: auto; }
+dialog.d-dialog .table-box { margin-top: 4px; }
+dialog.d-dialog .form-error:empty { display: none; }

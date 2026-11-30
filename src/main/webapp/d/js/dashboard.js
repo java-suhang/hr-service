@@ -1,6 +1,6 @@
 import {api, content, dateTime, h, init, labels, metric, panel, table} from './ui.js';
 
-const grid = (...children) => h('div', {className: 'grid'}, children);
+const grid = (...children) => h('div', {className: 'stats d-stats'}, children);
 const status = (data, key, text) => data.unavailable.includes(key) ? '연동 필요' : text;
 
 function userDashboard(data) {
@@ -21,7 +21,7 @@ function userDashboard(data) {
             data.approvals.map(row => [row.status === 'REJECTED' ? '반려' : labels[row.status] ?? row.status, row.count]))));
     }
     content.append(panel('최근 공지', table(['제목', '등록일'], data.notices.map(row => [
-        h('a', {href: `notices.html?id=${row.noticeId}`}, row.isPinned === 'Y' && h('span', {className: 'badge'}, '필독') || null, row.title),
+        h('a', {href: `notices.html?id=${row.noticeId}`}, row.isPinned === 'Y' && h('span', {className: 'badge badge-red'}, '필독') || null, row.title),
         dateTime(row.createdAt)
     ])), h('a', {href: 'notices.html'}, '공지 전체 보기')));
 }
