@@ -1,5 +1,5 @@
 import {api, bar, button, content, dateTime, dialog, fetchAll, field, formValues, h, init, input,
-    labels, notify, pages, panel, run, select, session, table, textarea} from './ui.js';
+    headActions, labels, linkButton, notify, pages, panel, run, select, session, table, tag, textarea} from './ui.js';
 
 const adminRoot = 'admin/recruitment';
 const nextStage = {APPLIED: 'INTERVIEW', INTERVIEW: 'OFFER'};
@@ -37,10 +37,10 @@ init(async admin => {
     const postings = h('div');
     const applicants = h('div');
     const selected = h('div');
-    const filter = h('select', {onchange: () => run(() => loadApplicants(1))});
+    const filter = h('select', {className: 'select', onchange: () => run(() => loadApplicants(1))});
     const register = button('지원자 등록', () => editApplicant(), {className: 'primary'});
-    content.append(panel('채용 공고', bar(button('공고 등록', () => editPosting(), {className: 'primary'})), postings),
-        panel('지원자 목록', bar(field('공고별 조회', filter), register), applicants), selected);
+    content.append(panel('채용 공고', headActions(button('공고 등록', () => editPosting(), {className: 'primary'})), postings),
+        panel('지원자 목록', headActions(register), bar(field('공고별 조회', filter)), applicants), selected);
     let options = [];
     let postingPage = 1;
     let applicantPage = 1;
@@ -57,8 +57,8 @@ init(async admin => {
         filter.value = [...filter.options].some(option => option.value === previous) ? previous : '';
         register.disabled = !options.some(row => row.accepting);
         postings.replaceChildren(table(['공고명', '부서 · 직급', '모집 기간', '상태'], data.items.map(row => [
-            button(row.title, () => showPosting(row.postingId)), `${row.department} · ${row.position}`,
-            `${row.openDate} ~ ${row.closeDate}`, row.accepting ? '모집 중' : row.status === 'CLOSED' ? '마감' : '모집 기간 외'
+            linkButton(row.title, () => showPosting(row.postingId)), `${row.department} · ${row.position}`,
+            `${row.openDate} ~ ${row.closeDate}`, row.accepting ? tag('OPEN', '모집 중') : row.status === 'CLOSED' ? tag('CLOSED', '마감') : tag('READY', '모집 기간 외')
         ])), pages(data, refreshPostings));
     }
 
@@ -102,7 +102,7 @@ init(async admin => {
         if (id !== requestId) return;
         applicantPage = page;
         applicants.replaceChildren(table(['지원자', '공고', '이메일', '전화번호', '단계'], data.items.map(row => [
-            button(row.name, () => displayApplicant(row.applicantId)), row.posting, row.email, row.phone, labels[row.stage]
+            linkButton(row.name, () => displayApplicant(row.applicantId)), row.posting, row.email, row.phone, tag(row.stage)
         ])), pages(data, loadApplicants));
     }
 

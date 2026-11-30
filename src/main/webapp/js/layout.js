@@ -14,6 +14,7 @@
         ['approval', '결재', 'approvals.html'],
         ['expense', '경비', 'expenses.html'],
         ['evaluation', '평가', 'evaluation.html'],
+        ['interviews', '면접', 'interviews.html'],
         ['notice', '공지', 'notices.html'],
     ];
 

@@ -1,5 +1,5 @@
 import {api, bar, button, content, dateTime, dialog, field, formValues, h, init, input,
-    notify, pages, panel, run, table, textarea} from './ui.js';
+    headActions, linkButton, notify, pages, panel, run, table, textarea} from './ui.js';
 
 init(async admin => {
     const root = admin ? 'admin/notices' : 'notices';
@@ -8,8 +8,9 @@ init(async admin => {
     const searchForm = h('form', {className: 'bar', onsubmit: event => {
         event.preventDefault();
         run(() => load(1));
-    }}, field('공지 제목', search), h('button', {type: 'submit'}, '검색'));
-    content.append(panel('공지 목록', bar(searchForm, admin ? button('공지 작성', () => edit(), {className: 'primary'}) : null), results));
+    }}, field('공지 제목', search), h('button', {type: 'submit', className: 'btn'}, '검색'));
+    content.append(panel('공지 목록', admin ? headActions(button('공지 작성', () => edit(), {className: 'primary'})) : null,
+        searchForm, results));
 
     let currentPage = 1;
     let requestId = 0;
@@ -20,8 +21,8 @@ init(async admin => {
         if (page > 1 && !data.items.length && data.total) return load(Math.ceil(data.total / data.size));
         currentPage = data.total ? page : 1;
         results.replaceChildren(table(['제목', '작성자', '등록일'], data.items.map(row => [
-            h('div', {}, row.isPinned === 'Y' ? h('span', {className: 'badge'}, '필독') : null,
-                button(row.title, () => detail(row.noticeId))), row.writer, dateTime(row.createdAt)
+            h('div', {className: 'title-cell'}, row.isPinned === 'Y' ? h('span', {className: 'badge badge-red'}, '필독') : null,
+                linkButton(row.title, () => detail(row.noticeId))), row.writer, dateTime(row.createdAt)
         ])), pages(data.total ? data : {...data, page: 1}, load));
     }
 

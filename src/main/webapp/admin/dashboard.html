@@ -1,18 +1,32 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="utf-8">
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>관리자 대시보드 · HR 서비스</title>
+    <title>대시보드 · HR Admin</title>
+    <link rel="stylesheet" href="../css/common.css">
     <link rel="stylesheet" href="../d/css/domain.css">
     <script type="module" src="../d/js/dashboard.js"></script>
 </head>
 <body data-view="dashboard">
-    <header><div><strong>HR 서비스</strong><nav aria-label="주 메뉴"></nav></div></header>
-    <main>
-        <h1>관리자 대시보드</h1>
-        <p id="message" class="status" role="status"></p>
-        <div id="content"></div>
-    </main>
+<div class="admin-shell">
+    <aside id="sidebar"></aside>
+    <div class="admin-main">
+        <header id="topbar"></header>
+        <main class="page">
+            <div class="page-head">
+                <div>
+                    <h1>대시보드</h1>
+                    <div class="sub">오늘 인원·근태·결재 현황</div>
+                </div>
+            </div>
+            <p id="message" class="status" role="status"></p>
+            <div id="content"></div>
+        </main>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/layout.js"></script>
 </body>
 </html>

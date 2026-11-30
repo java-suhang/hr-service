@@ -1,5 +1,5 @@
 import {api, bar, button, content, dateTime, dialog, fetchAll, field, formValues, h, init, input,
-    labels, pages, panel, select, session, table, textarea} from './ui.js';
+    headActions, labels, linkButton, pages, panel, select, session, table, tag, textarea} from './ui.js';
 
 const nextStatus = {READY: 'SELF', SELF: 'MANAGER', MANAGER: 'CLOSED'};
 
@@ -7,8 +7,8 @@ init(async admin => {
     const root = admin ? 'admin/evaluations' : 'evaluations';
     const periods = h('div');
     const selected = h('div');
-    const list = panel('평가 기간', periods);
-    if (admin) list.prepend(bar(button('평가 기간 등록', () => editPeriod(), {className: 'primary'})));
+    const list = panel('평가 기간',
+        admin ? headActions(button('평가 기간 등록', () => editPeriod(), {className: 'primary'})) : null, periods);
     content.append(list, selected);
     let current;
     let requestId = 0;
@@ -18,7 +18,7 @@ init(async admin => {
         const data = await api(`${root}/periods?page=${page}`);
         periodPage = page;
         periods.replaceChildren(table(['평가명', '기간', '단계'], data.items.map(row => [
-            button(row.name, () => display(row.periodId)), `${row.startDate} ~ ${row.endDate}`, labels[row.status]
+            linkButton(row.name, () => display(row.periodId)), `${row.startDate} ~ ${row.endDate}`, tag(row.status)
         ])), pages(data, loadPeriods));
         return data.items;
     }
@@ -42,7 +42,7 @@ init(async admin => {
         if (token !== requestId) return;
         current = id;
         const section = panel(period.name, h('p', {className: 'muted'},
-            `${period.startDate} ~ ${period.endDate} · ${labels[period.status]}`));
+            `${period.startDate} ~ ${period.endDate} · `, tag(period.status)));
         selected.replaceChildren(section);
         if (admin) await adminPeriod(period, items, section);
         else await userPeriod(period, items, section);
@@ -94,8 +94,8 @@ init(async admin => {
             const data = await api(`${root}/status?periodId=${id}&page=${page}`);
             status.replaceChildren(table(['직원', '사번', '직속 상사', '자기평가', '상사평가'],
                 data.items.map(row => [row.name, row.empNo, row.manager,
-                    row.selfId ? button(`${row.selfScore}점`, () => showResult(row.selfId)) : '미제출',
-                    row.managerEvalId ? button(`${row.managerScore}점`, () => showResult(row.managerEvalId)) : '미제출'
+                    row.selfId ? linkButton(`${row.selfScore}점`, () => showResult(row.selfId)) : tag('DRAFT'),
+                    row.managerEvalId ? linkButton(`${row.managerScore}점`, () => showResult(row.managerEvalId)) : tag('DRAFT')
                 ])), pages(data, load));
         }
         await load();
