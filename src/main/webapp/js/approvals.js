@@ -44,7 +44,7 @@
                 : '<div class="placeholder">' + EMPTY[state.box] + '</div>';
             renderPager($('pager'), data, (p) => { state.page = p; loadList(); });
         } catch (e) {
-            $('list').innerHTML = '<div class="placeholder">' + esc(e.message) + '</div>';
+            $('list').innerHTML = '<div class="placeholder">' + esc(friendlyError(e)) + '</div>';
         }
     }
 

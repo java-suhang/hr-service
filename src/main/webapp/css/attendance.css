@@ -44,4 +44,15 @@
 @media (max-width: 900px) {
     .cal-cell { min-height: 64px; padding: 4px; }
     .cal-time { display: none; }
+    /* 좁은 칸에서는 상태 배지를 색 점으로 (글자는 화면 읽기 프로그램용으로 남김) */
+    .cal-cell .badge {
+        width: 8px; height: 8px; padding: 0; overflow: hidden; color: transparent;
+        background: currentColor; border-radius: 50%; align-self: center;
+    }
+    .cal-cell .badge-green { background: var(--green); }
+    .cal-cell .badge-red { background: var(--red); }
+    .cal-cell .badge-orange { background: var(--orange); }
+    .cal-cell .badge-blue { background: var(--blue); }
+    .cal-cell .badge-purple { background: var(--purple); }
+    .cal-cell .badge-gray { background: var(--faint); }
 }

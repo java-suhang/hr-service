@@ -112,7 +112,7 @@
                     render(container, updated, opts);
                     if (opts.onChange) opts.onChange(updated);
                 } catch (e) {
-                    error.textContent = e.message;
+                    error.textContent = friendlyError(e);
                     form.querySelectorAll('button').forEach((b) => { b.disabled = false; });
                 }
             };
@@ -141,8 +141,12 @@
         container.innerHTML = '<div class="placeholder">불러오는 중…</div>';
         try {
             render(container, await api.get('approvals/' + docId), opts);
+            // 목록과 상세가 위아래로 쌓이는 좁은 화면에서는 상세로 내려간다
+            if (opts.reveal !== false && matchMedia('(max-width: 1100px)').matches) {
+                container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
         } catch (e) {
-            container.innerHTML = '<div class="placeholder">' + esc(e.message) + '</div>';
+            container.innerHTML = '<div class="placeholder">' + esc(friendlyError(e)) + '</div>';
         }
     }
 

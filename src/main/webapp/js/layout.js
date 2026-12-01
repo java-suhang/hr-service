@@ -44,6 +44,53 @@
     const BELL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
         + '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
 
+    const MENU_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">'
+        + '<path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+
+    /** 화면 폭이 좁을 때(≤900px) 메뉴를 여닫는 버튼. 사이드바는 왼쪽 서랍, 상단 메뉴는 펼침 목록이 된다. */
+    function menuButton(controls, drawer) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'menu-btn';
+        button.setAttribute('aria-label', '메뉴 열기');
+        button.setAttribute('aria-expanded', 'false');
+        button.setAttribute('aria-controls', controls);
+        button.innerHTML = MENU_ICON;
+        if (drawer) document.body.classList.add('has-drawer');
+
+        const backdrop = document.createElement('div');
+        backdrop.className = 'nav-backdrop';
+        document.body.appendChild(backdrop);
+
+        const set = (open) => {
+            document.body.classList.toggle('nav-open', open);
+            button.setAttribute('aria-expanded', String(open));
+            button.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+        };
+        button.addEventListener('click', () => set(!document.body.classList.contains('nav-open')));
+        backdrop.addEventListener('click', () => set(false));
+        document.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Escape' && document.body.classList.contains('nav-open')) { set(false); button.focus(); }
+        });
+        matchMedia('(min-width: 901px)').addEventListener('change', (ev) => { if (ev.matches) set(false); });
+        return button;
+    }
+
+    /** 좁은 화면 메뉴 아래쪽에만 보이는 항목 (내 정보 · 화면 전환 · 로그아웃) */
+    function mobileItem(label, href) {
+        const el = document.createElement(href ? 'a' : 'button');
+        el.className = 'm-only' + (href ? '' : ' nav-action');
+        el.textContent = label;
+        if (href) el.href = href;
+        else { el.type = 'button'; el.addEventListener('click', logout); }
+        return el;
+    }
+
+    async function logout() {
+        try { await api.post('auth/logout'); } catch (e) { /* 이미 로그아웃 */ }
+        location.href = new URL('../login.html', location.href).href;
+    }
+
     /** 알림 시각: 방금 · N분 전 · N시간 전 · MM.DD */
     function when(value) {
         if (!value) return '';
@@ -93,7 +140,7 @@
                         + esc(n.message) + '<span class="when">' + esc(when(n.createdAt)) + '</span></button>').join('')
                         : '<div class="noti-empty">새 알림이 없습니다</div>');
             } catch (e) {
-                panel.innerHTML = '<div class="noti-empty">' + esc(e.message) + '</div>';
+                panel.innerHTML = '<div class="noti-empty">' + esc(friendlyError(e)) + '</div>';
             }
         }
         function close() {
@@ -122,7 +169,7 @@
     }
 
     /** 오른쪽 위: 알림 + 이름·부서 (내 정보로 이동) + 로그아웃. inAdmin이면 사용자 화면 경로로 링크한다. */
-    function userChip(inAdmin) {
+    function userChip(inAdmin, onMe) {
         const chip = document.createElement('div');
         chip.className = 'user-chip';
         chip.innerHTML = '<a class="me-link" href="' + (inAdmin ? '../user/me.html' : 'me.html') + '">'
@@ -139,14 +186,12 @@
                 a.textContent = '관리자 화면';
                 chip.insertBefore(a, chip.querySelector('[data-logout]'));
             }
+            if (onMe) onMe(me);
             const dept = me.deptName ? ' · ' + me.deptName : '';
             chip.querySelector('.name').textContent = (me.name || '') + dept;
             chip.querySelector('.avatar').textContent = (me.name || '?').charAt(0);
         }).catch(() => {});
-        chip.querySelector('[data-logout]').addEventListener('click', async () => {
-            try { await api.post('auth/logout'); } catch (e) { /* 이미 로그아웃 */ }
-            location.href = new URL('../login.html', location.href).href;
-        });
+        chip.querySelector('[data-logout]').addEventListener('click', logout);
         return chip;
     }
 
@@ -154,22 +199,29 @@
         const header = document.getElementById('topnav');
         if (!header) return;
         header.className = 'topnav';
-        header.innerHTML = '<a class="logo" href="home.html">HR.</a><nav></nav>';
+        header.innerHTML = '<a class="logo" href="home.html">HR.</a><nav id="mainNav" aria-label="주 메뉴"></nav>';
         const nav = header.querySelector('nav');
         USER_MENU.forEach(([key, label, href]) => {
             const a = document.createElement('a');
             a.href = href;
             a.textContent = label;
-            if (key === active) a.className = 'active';
+            if (key === active) { a.className = 'active'; a.setAttribute('aria-current', 'page'); }
             nav.appendChild(a);
         });
-        header.appendChild(userChip(false));
+        nav.appendChild(mobileItem('내 정보', 'me.html'));
+        const logoutItem = mobileItem('로그아웃');
+        nav.appendChild(logoutItem);
+        header.appendChild(userChip(false, (me) => {
+            if (me.admin) nav.insertBefore(mobileItem('관리자 화면', '../admin/dashboard.html'), logoutItem);
+        }));
+        header.appendChild(menuButton('mainNav', false));
     }
 
     function admin(active) {
         const aside = document.getElementById('sidebar');
         if (aside) {
             aside.className = 'sidebar';
+            aside.setAttribute('aria-label', '관리자 메뉴');
             aside.innerHTML = '<div class="logo">HR.<small>Admin</small></div>';
             ADMIN_MENU.forEach(([group, items]) => {
                 if (group) {
@@ -182,14 +234,24 @@
                     const a = document.createElement('a');
                     a.href = href;
                     a.textContent = label;
-                    if (key === active) a.className = 'active';
+                    if (key === active) { a.className = 'active'; a.setAttribute('aria-current', 'page'); }
                     aside.appendChild(a);
                 });
             });
+            aside.appendChild(mobileItem('사용자 화면', '../user/home.html'));
+            aside.appendChild(mobileItem('로그아웃'));
         }
         const topbar = document.getElementById('topbar');
         if (topbar) {
             topbar.className = 'topbar';
+            if (aside) {
+                topbar.appendChild(menuButton('sidebar', true));
+                const logo = document.createElement('a');
+                logo.className = 'topbar-logo m-only';
+                logo.href = 'dashboard.html';
+                logo.innerHTML = 'HR.<small>Admin</small>';
+                topbar.appendChild(logo);
+            }
             topbar.appendChild(userChip(true));
         }
         // 결재 관리 옆에 내가 처리할 문서 수

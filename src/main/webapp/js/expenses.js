@@ -94,7 +94,7 @@
                 : '<tr><td class="empty" colspan="7">아직 요청한 경비가 없습니다</td></tr>';
             renderPager($('pager'), data, (p) => { page = p; load(); });
         } catch (e) {
-            $('rows').innerHTML = '<tr><td class="empty" colspan="7">' + esc(e.message) + '</td></tr>';
+            $('rows').innerHTML = '<tr><td class="empty" colspan="7">' + esc(friendlyError(e)) + '</td></tr>';
         }
     }
 
