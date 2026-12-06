@@ -47,7 +47,7 @@
                     <div class="pager" id="pager"></div>
                 </section>
                 <section class="card doc-detail" id="detail" aria-live="polite">
-                    <div class="placeholder">문서를 선택하세요</div>
+                    <div class="placeholder idle">문서를 선택하세요</div>
                 </section>
             </div>
         </main>
@@ -83,7 +83,7 @@
                 : '<tr><td class="empty" colspan="6">' + ($('fStatus').value === 'TODO' ? '처리할 문서가 없습니다' : '문서가 없습니다') + '</td></tr>';
             renderPager($('pager'), data, (p) => { page = p; load(); });
         } catch (e) {
-            $('rows').innerHTML = '<tr><td class="empty" colspan="6">' + esc(e.message) + '</td></tr>';
+            $('rows').innerHTML = '<tr><td class="empty" colspan="6">' + esc(friendlyError(e)) + '</td></tr>';
         }
     }
 

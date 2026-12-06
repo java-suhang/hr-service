@@ -88,7 +88,7 @@
                 <td class="json-cell">${pretty(l.afterVal, l.beforeVal)}</td></tr>`).join('')
                 : '<tr><td class="empty" colspan="6">기록이 없습니다</td></tr>';
             renderPager($('pager'), data, (p) => { page = p; load(); });
-        } catch (e) { $('rows').innerHTML = `<tr><td class="empty" colspan="6">${esc(e.message)}</td></tr>`; }
+        } catch (e) { $('rows').innerHTML = `<tr><td class="empty" colspan="6">${esc(friendlyError(e))}</td></tr>`; }
     }
     ['fTable', 'fAction', 'fFrom', 'fTo'].forEach((id) => $(id).addEventListener('change', () => { page = 1; load(); }));
     load();

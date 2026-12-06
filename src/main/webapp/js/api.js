@@ -16,7 +16,40 @@
         }
     }
 
-    async function request(method, path, { params, body, form } = {}) {
+    /* 요청이 0.15초 넘게 걸리면 화면 위쪽에 진행 막대를 보인다 */
+    let pending = 0;
+    let barTimer = null;
+    function loading(delta) {
+        pending = Math.max(0, pending + delta);
+        if (pending > 0 && !barTimer && !document.querySelector('.load-bar')) {
+            barTimer = setTimeout(() => {
+                barTimer = null;
+                if (pending > 0 && document.body) {
+                    const bar = document.createElement('div');
+                    bar.className = 'load-bar';
+                    bar.setAttribute('role', 'progressbar');
+                    bar.setAttribute('aria-label', '불러오는 중');
+                    document.body.appendChild(bar);
+                }
+            }, 150);
+        }
+        if (pending === 0) {
+            clearTimeout(barTimer);
+            barTimer = null;
+            document.querySelectorAll('.load-bar').forEach((el) => el.remove());
+        }
+    }
+
+    async function request(method, path, options) {
+        loading(1);
+        try {
+            return await send(method, path, options);
+        } finally {
+            loading(-1);
+        }
+    }
+
+    async function send(method, path, { params, body, form } = {}) {
         const url = new URL(path, API_BASE);
         if (params) {
             Object.entries(params).forEach(([k, v]) => {
@@ -67,7 +100,16 @@
             .replace(/'/g, '&#39;');
     }
 
+    /** 사용자에게 보여줄 오류 문구. 서버 메시지(한글)는 그대로, 스크립트 내부 오류는 일반 문구로 바꾼다 */
+    function friendly(message) {
+        const text = message instanceof Error ? message.message : String(message || '');
+        if (/[가-힣]/.test(text)) return text;
+        if (text) console.error(text);
+        return '화면을 표시하는 중 문제가 생겼습니다. 새로고침 후 다시 시도해 주세요';
+    }
+
     function toast(message, type) {
+        if (type === 'error') message = friendly(message);
         let wrap = document.querySelector('.toast-wrap');
         if (!wrap) {
             wrap = document.createElement('div');
@@ -119,5 +161,7 @@
     };
     window.esc = esc;
     window.toast = toast;
+    window.friendlyError = friendly;
+    window.apiLoading = loading;
     window.renderPager = renderPager;
 })();

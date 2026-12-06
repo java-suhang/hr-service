@@ -28,7 +28,7 @@
                 : '<tr><td class="empty" colspan="11">조건에 맞는 직원이 없습니다</td></tr>';
             renderPager($('pager'), data, (p) => { state.page = p; load(); });
         } catch (e) {
-            $('rows').innerHTML = `<tr><td class="empty" colspan="11">${esc(e.message)}</td></tr>`;
+            $('rows').innerHTML = `<tr><td class="empty" colspan="11">${esc(friendlyError(e))}</td></tr>`;
         }
     }
 

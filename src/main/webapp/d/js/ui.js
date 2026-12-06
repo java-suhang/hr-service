@@ -15,6 +15,15 @@ export function h(tag, props = {}, ...children) {
 }
 
 export async function api(path, method = 'GET', body) {
+    window.apiLoading?.(1);
+    try {
+        return await call(path, method, body);
+    } finally {
+        window.apiLoading?.(-1);
+    }
+}
+
+async function call(path, method, body) {
     const headers = {Accept: 'application/json'};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (method !== 'GET') headers['X-CSRF-Token'] = session?.csrf ?? '';
@@ -39,7 +48,7 @@ export async function fetchAll(path) {
 }
 
 export function notify(text, error = false) {
-    message.textContent = text;
+    message.textContent = error && window.friendlyError ? window.friendlyError(text) : text;
     message.classList.toggle('error', error);
 }
 
@@ -52,8 +61,17 @@ export async function run(task) {
 const MENU_KEYS = {home: 'home', notices: 'notice', evaluation: 'evaluation', interviews: 'interviews',
     dashboard: 'dashboard', evaluations: 'evaluations', recruit: 'recruit'};
 
+/** 불러오는 동안 보일 자리 표시 (통계 카드 줄 + 큰 카드) */
+function skeleton() {
+    return h('div', {className: 'd-skeleton', 'aria-hidden': 'true'},
+        h('div', {className: 'stats d-stats'}, [1, 2, 3].map(() => h('div', {className: 'skeleton', style: 'height:84px'}))),
+        h('div', {className: 'skeleton', style: 'height:280px'}));
+}
+
 export async function init(render) {
     content.setAttribute('aria-busy', 'true');
+    const placeholder = skeleton();
+    content.append(placeholder);
     const admin = location.pathname.split('/').at(-2) === 'admin';
     const view = document.body.dataset.view;
     const key = admin && view === 'notices' ? 'notices' : MENU_KEYS[view];
@@ -65,6 +83,7 @@ export async function init(render) {
     } catch (err) {
         notify(err.message, true);
     } finally {
+        placeholder.remove();
         content.setAttribute('aria-busy', 'false');
     }
 }
@@ -89,7 +108,8 @@ export function panel(title, ...children) {
         flat.filter(child => !actions.includes(child)));
 }
 export const headActions = (...buttons) => h('div', {className: 'head-actions'}, ...buttons);
-export const metric = (title, value) => h('section', {className: 'card stat'},
+/** 숫자 카드. href를 주면 눌러서 해당 화면으로 간다 */
+export const metric = (title, value, href) => h(href ? 'a' : 'section', {className: 'card stat' + (href ? ' stat-link' : ''), ...(href ? {href} : {})},
     h('div', {className: 'label'}, title), h('div', {className: 'value'}, value));
 export const bar = (...children) => h('div', {className: 'bar'}, ...children);
 export const field = (label, control) => control?.type === 'checkbox'

@@ -78,7 +78,7 @@
                 : '<tr><td class="empty" colspan="8">조건에 맞는 경비가 없습니다</td></tr>';
             renderPager($('pager'), data, (p) => { page = p; load(); });
         } catch (e) {
-            $('rows').innerHTML = '<tr><td class="empty" colspan="8">' + esc(e.message) + '</td></tr>';
+            $('rows').innerHTML = '<tr><td class="empty" colspan="8">' + esc(friendlyError(e)) + '</td></tr>';
         }
     }
 
